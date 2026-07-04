@@ -2,65 +2,92 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Dashboard Financiero | Control de Deudas</title>
+    
+    <!-- PWA & iOS Soporte -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Control Pagos">
+    <!-- Icono genérico (puedes reemplazar la URL luego) -->
+    <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/5717/5717540.png">
     <style>
         :root {
-            --bg-color: #0f172a;
-            --card-bg: #1e293b;
-            --card-q1: #1e3a5f;
-            --card-q2: #2d1b4e;
+            --bg-color: #0b1120;
+            --card-bg: rgba(30, 41, 59, 0.7);
+            --card-q1: rgba(30, 58, 95, 0.8);
+            --card-q2: rgba(45, 27, 78, 0.8);
             --text-main: #f8fafc;
             --text-muted: #94a3b8;
             --accent: #10b981;
             --danger: #ef4444;
-            --border: #334155;
+            --border: rgba(51, 65, 85, 0.5);
             --highlight: #38bdf8;
+            --glass-blur: blur(12px);
         }
         body {
-            font-family: 'Segoe UI', system-ui, sans-serif;
-            background-color: var(--bg-color);
+            font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #020617 100%);
+            background-attachment: fixed;
             color: var(--text-main);
             margin: 0;
-            padding: 2rem;
+            padding: 1.5rem 1rem;
         }
         .container { max-width: 1100px; margin: 0 auto; }
-        header { text-align: center; margin-bottom: 2rem; }
-        header h1 { margin: 0; color: var(--accent); }
+        header { text-align: center; margin-bottom: 1.5rem; padding-top: 1rem; }
+        header h1 { margin: 0; color: var(--accent); font-size: 1.8rem; font-weight: 800; letter-spacing: -0.5px; }
+        header p { color: var(--text-muted); font-size: 0.9rem; margin-top: 0.5rem; }
         
         .dashboard {
             display: grid;
-            grid-template-columns: 1fr 1fr;
+            grid-template-columns: 1fr;
             gap: 1.5rem;
             margin-bottom: 2rem;
         }
         
+        @media (min-width: 768px) {
+            .dashboard {
+                grid-template-columns: 1fr 1fr;
+            }
+            body { padding: 2rem; }
+            header h1 { font-size: 2.5rem; }
+        }
+        
         .quincena-card {
             padding: 1.5rem;
-            border-radius: 12px;
+            border-radius: 16px;
             border: 1px solid var(--border);
+            backdrop-filter: var(--glass-blur);
+            -webkit-backdrop-filter: var(--glass-blur);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+            transition: transform 0.3s ease;
         }
+        .quincena-card:hover { transform: translateY(-3px); }
         .q1 { background: var(--card-q1); }
         .q2 { background: var(--card-q2); }
-        .quincena-card h2 { margin-top: 0; text-align: center; border-bottom: 1px solid var(--border); padding-bottom: 1rem; }
+        .quincena-card h2 { margin-top: 0; text-align: center; border-bottom: 1px solid var(--border); padding-bottom: 1rem; font-weight: 600; font-size: 1.4rem; }
         
         .row {
             display: flex;
             justify-content: space-between;
-            padding: 0.75rem 0;
+            align-items: center;
+            padding: 0.85rem 0;
             border-bottom: 1px solid rgba(255,255,255,0.05);
+            font-size: 0.95rem;
         }
         
         .saldo-box {
-            font-size: 1.2rem;
-            font-weight: bold;
+            font-size: 1.15rem;
+            font-weight: 700;
             text-align: center;
-            margin-top: 1rem;
+            margin-top: 1.5rem;
             padding: 1rem;
-            border-radius: 8px;
-            background: rgba(0,0,0,0.2);
+            border-radius: 10px;
+            background: rgba(0,0,0,0.25);
+            border: 1px solid rgba(255,255,255,0.05);
             display: flex;
             justify-content: space-between;
+            align-items: center;
         }
         
         .positivo { color: var(--accent); font-weight: bold; }
@@ -69,41 +96,87 @@
         
         .table-container {
             background: var(--card-bg);
-            border-radius: 12px;
+            border-radius: 16px;
             border: 1px solid var(--border);
+            backdrop-filter: var(--glass-blur);
+            -webkit-backdrop-filter: var(--glass-blur);
             overflow-x: auto;
             margin-top: 2rem;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
         }
-        table { width: 100%; border-collapse: collapse; min-width: 800px; }
+        table { width: 100%; border-collapse: collapse; min-width: 800px; font-size: 0.9rem; }
         th, td { padding: 1rem; text-align: center; border-bottom: 1px solid var(--border); }
-        th { background-color: rgba(0,0,0,0.3); color: var(--accent); }
+        th { background-color: rgba(0,0,0,0.2); color: var(--highlight); font-weight: 600; letter-spacing: 0.5px; }
+        tr:hover { background: rgba(255,255,255,0.02); }
         tr:last-child td { border-bottom: none; }
         
         .badge {
             background: rgba(255,255,255,0.1);
-            padding: 0.2rem 0.5rem;
-            border-radius: 4px;
+            padding: 0.3rem 0.6rem;
+            border-radius: 6px;
             font-size: 0.75rem;
+            font-weight: 600;
+            transition: all 0.2s ease;
         }
-        .badge-success { background: rgba(16, 185, 129, 0.2); color: var(--accent); }
+        label.badge:hover { background: var(--highlight); color: #000; }
+        .badge-success { background: rgba(16, 185, 129, 0.2); color: var(--accent); border: 1px solid rgba(16, 185, 129, 0.3); }
         
         .control-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
             text-align: center;
             margin-bottom: 1.5rem;
             background: var(--card-bg);
-            padding: 1rem;
-            border-radius: 12px;
+            padding: 1.5rem;
+            border-radius: 16px;
             border: 1px solid var(--border);
+            backdrop-filter: var(--glass-blur);
+            -webkit-backdrop-filter: var(--glass-blur);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+        }
+        @media (min-width: 768px) {
+            .control-panel { flex-direction: row; justify-content: center; align-items: center; }
         }
         select {
-            background: var(--bg-color);
+            background: rgba(15, 23, 42, 0.8);
             color: white;
-            padding: 0.5rem 1rem;
-            border-radius: 6px;
+            padding: 0.6rem 1.2rem;
+            border-radius: 8px;
             border: 1px solid var(--border);
             font-size: 1rem;
             cursor: pointer;
+            outline: none;
+            transition: border-color 0.3s ease;
         }
+        select:focus { border-color: var(--highlight); }
+        
+        input[type="number"] {
+            outline: none;
+            transition: border-color 0.3s ease;
+        }
+        input[type="number"]:focus { border-color: var(--highlight) !important; }
+        
+        .btn-ios {
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+            color: white;
+            border: none;
+            padding: 0.8rem 1.5rem;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(37, 99, 235, 0.4);
+            transition: all 0.3s ease;
+            display: none; /* Se muestra con JS si es necesario */
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            margin: 0 auto 1.5rem auto;
+            width: fit-content;
+        }
+        .btn-ios:hover { transform: scale(1.05); box-shadow: 0 6px 20px rgba(37, 99, 235, 0.6); }
+        .btn-ios:active { transform: scale(0.95); }
     </style>
 </head>
 <body>
@@ -114,8 +187,12 @@
         <p>Proyección dinámica con liberación de efectivo al liquidar saldos</p>
     </header>
 
+    <button id="btnNotificacionesIOS" class="btn-ios" onclick="solicitarPermisoIOS()">
+        🔔 Activar Alertas en iPhone
+    </button>
+
     <div class="control-panel">
-        <label style="font-weight: bold; margin-right: 1rem;">Selecciona el Mes a visualizar:</label>
+        <label style="font-weight: bold;">Selecciona el Mes a visualizar:</label>
         <select id="selectorMes" onchange="renderizarVistaQuincenal()">
             <!-- Se llena con JS -->
         </select>
@@ -191,20 +268,37 @@
     // Estado local que ahora se sincronizará con la nube
     window.deudasNube = { moto: 0, telefono: 0, fernando: 0 };
     
-    // Cuotas y Gastos fijos (se mantienen igual)
-    const cuotas = { moto: 500, telefono: 300, fernando: 350 };
+    // Cuotas y Gastos fijos
+    window.cuotasGlobales = { moto: 500, telefono: 300, fernando: 350 };
     window.fijosQ1 = { comida: 100, ahorro: 200, planCelular: 27 };
     window.fijosQ2 = { casa: 350, ahorro: 200, ropa: 100 };
     window.ahorrosExtra = { q1: {}, q2: {} };
     window.proyeccionMensual = [];
 
-    window.actualizarAhorro = function(quincena, mes, nuevoValor) {
+    window.actualizarAhorro = async function(quincena, mes, nuevoValor) {
         let valor = parseFloat(nuevoValor) || 0;
-        if (quincena === 1) window.ahorrosExtra.q1[mes] = valor;
-        else window.ahorrosExtra.q2[mes] = valor;
+        const configRef = doc(db, "configuraciones", "ahorrosExtra");
         
-        window.generarProyeccion();
-        window.renderizarVistaQuincenal();
+        let updateData = {};
+        updateData[`q${quincena}.${mes}`] = valor;
+        
+        try {
+            await updateDoc(configRef, updateData);
+        } catch(e) {
+            console.error("Error guardando ahorro", e);
+        }
+    };
+
+    window.actualizarCuota = async function(deudaId, nuevoValor) {
+        let valor = parseFloat(nuevoValor) || 0;
+        const configRef = doc(db, "configuraciones", "cuotas");
+        let updateData = {};
+        updateData[deudaId] = valor;
+        try {
+            await updateDoc(configRef, updateData);
+        } catch(e) {
+            console.error("Error guardando cuota", e);
+        }
     };
 
     // 3. Función para inicializar datos en Firestore si está vacío
@@ -221,6 +315,16 @@
                 console.log(`Documento creado para: ${id}`);
             }
         }
+
+        // Crear configuración de ahorros si no existe
+        const configRefAhorros = doc(db, "configuraciones", "ahorrosExtra");
+        const snapAhorros = await getDoc(configRefAhorros);
+        if(!snapAhorros.exists()) await setDoc(configRefAhorros, { q1: {}, q2: {} });
+
+        // Crear configuración de cuotas si no existe
+        const configRefCuotas = doc(db, "configuraciones", "cuotas");
+        const snapCuotas = await getDoc(configRefCuotas);
+        if(!snapCuotas.exists()) await setDoc(configRefCuotas, { moto: 500, telefono: 300, fernando: 350 });
     }
 
     // 4. Escuchar cambios en tiempo real (Realtime Listeners)
@@ -230,16 +334,27 @@
         deudasIds.forEach(id => {
             onSnapshot(doc(db, "deudas", id), (docSnap) => {
                 if (docSnap.exists()) {
-                    // Actualizar estado local con la info de la nube
                     window.deudasNube[id] = docSnap.data().saldo_restante;
-                    
-                    // Al actualizarse un saldo, recalculamos toda la proyección
                     generarProyeccion();
-                    if(document.getElementById("selectorMes").options.length > 0) {
-                        window.renderizarVistaQuincenal();
-                    }
+                    if(document.getElementById("selectorMes").options.length > 0) window.renderizarVistaQuincenal();
                 }
             });
+        });
+
+        onSnapshot(doc(db, "configuraciones", "ahorrosExtra"), (docSnap) => {
+            if(docSnap.exists()) {
+                window.ahorrosExtra = docSnap.data();
+                generarProyeccion();
+                if(document.getElementById("selectorMes").options.length > 0) window.renderizarVistaQuincenal();
+            }
+        });
+
+        onSnapshot(doc(db, "configuraciones", "cuotas"), (docSnap) => {
+            if(docSnap.exists()) {
+                window.cuotasGlobales = docSnap.data();
+                generarProyeccion();
+                if(document.getElementById("selectorMes").options.length > 0) window.renderizarVistaQuincenal();
+            }
         });
     }
 
@@ -308,9 +423,9 @@
             let sueldoMes = Math.min(2600 + (m - 1) * 100, 3000);
             let ingresoQ = sueldoMes / 2;
 
-            let pagoMoto = Math.min(cuotas.moto, saldoMoto);
-            let pagoTel = Math.min(cuotas.telefono, saldoTel);
-            let pagoFercho = Math.min(cuotas.fernando, saldoFercho);
+            let pagoMoto = Math.min(window.cuotasGlobales.moto, saldoMoto);
+            let pagoTel = Math.min(window.cuotasGlobales.telefono, saldoTel);
+            let pagoFercho = Math.min(window.cuotasGlobales.fernando, saldoFercho);
 
             saldoMoto -= pagoMoto;
             saldoTel -= pagoTel;
@@ -403,7 +518,10 @@
             <div class="row"><span>Casa</span><span>S/ ${window.fijosQ2.casa}</span></div>
             <div class="row">
                 <span>Fernando ${data.pagoFercho === 0 ? '<span class="badge badge-success">✓ Pagado!</span>' : `<label class="badge" style="cursor:pointer; background:rgba(255,255,255,0.1);"><input type="checkbox" onchange="registrarPagoEnNube('fernando', ${data.pagoFercho}, this)"> Pagar S/${data.pagoFercho}</label>`}</span>
-                <span>S/ ${data.pagoFercho}</span>
+                <span style="display:flex; align-items:center; gap:0.5rem;">
+                    <span style="font-size:0.8rem; color:var(--text-muted);">Cuota</span>
+                    <input type="number" value="${window.cuotasGlobales.fernando}" onchange="actualizarCuota('fernando', this.value)" style="width: 65px; background: rgba(0,0,0,0.3); border: 1px solid var(--border); color: white; border-radius: 4px; padding: 2px 5px; text-align: right;">
+                </span>
             </div>
             <div class="row"><span>Ahorro</span><span><input type="number" value="${data.ahorroMesQ2}" onchange="actualizarAhorro(2, ${data.mes}, this.value)" style="width: 70px; background: rgba(0,0,0,0.3); border: 1px solid var(--border); color: white; border-radius: 4px; padding: 2px 5px; text-align: right;"></span></div>
             <div class="row"><span>Ropa</span><span>S/ ${window.fijosQ2.ropa}</span></div>
@@ -416,15 +534,32 @@
     // 7. Funciones de Notificación
     function inicializarNotificaciones() {
         if (!("Notification" in window)) {
-            console.log("Este navegador no soporta notificaciones de escritorio.");
+            console.log("Este navegador no soporta notificaciones.");
             return;
         }
-        if (Notification.permission !== "granted" && Notification.permission !== "denied") {
-            Notification.requestPermission();
+        
+        const btnIOS = document.getElementById("btnNotificacionesIOS");
+        
+        // En iOS (y PWA general), un botón explícito es mejor para pedir permisos
+        if (Notification.permission === "default") {
+            btnIOS.style.display = "flex"; // Mostrar botón para que el usuario haga tap
+        } else if (Notification.permission === "granted") {
+            btnIOS.style.display = "none";
         }
     }
 
+    window.solicitarPermisoIOS = function() {
+        if (!("Notification" in window)) return;
+        Notification.requestPermission().then(permission => {
+            if (permission === "granted") {
+                document.getElementById("btnNotificacionesIOS").style.display = "none";
+                alert("¡Notificaciones activadas con éxito! 🎉");
+            }
+        });
+    };
+
     window.enviarNotificacion = function(titulo, cuerpo) {
+        if (!("Notification" in window)) return;
         if (Notification.permission === "granted") {
             new Notification(titulo, { body: cuerpo, icon: 'https://cdn-icons-png.flaticon.com/512/5717/5717540.png' });
         }
