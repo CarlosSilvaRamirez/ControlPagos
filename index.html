@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Financiero | Control de Deudas</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --card-q1: #1e3a5f;
+            --card-q2: #2d1b4e;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent: #10b981;
+            --danger: #ef4444;
+            --border: #334155;
+            --highlight: #38bdf8;
+        }
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 2rem;
+        }
+        .container { max-width: 1100px; margin: 0 auto; }
+        header { text-align: center; margin-bottom: 2rem; }
+        header h1 { margin: 0; color: var(--accent); }
+        
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        
+        .quincena-card {
+            padding: 1.5rem;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+        }
+        .q1 { background: var(--card-q1); }
+        .q2 { background: var(--card-q2); }
+        .quincena-card h2 { margin-top: 0; text-align: center; border-bottom: 1px solid var(--border); padding-bottom: 1rem; }
+        
+        .row {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.75rem 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+        
+        .saldo-box {
+            font-size: 1.2rem;
+            font-weight: bold;
+            text-align: center;
+            margin-top: 1rem;
+            padding: 1rem;
+            border-radius: 8px;
+            background: rgba(0,0,0,0.2);
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        .positivo { color: var(--accent); font-weight: bold; }
+        .negativo { color: var(--danger); font-weight: bold; }
+        .neutral { color: var(--highlight); font-weight: bold; }
+        
+        .table-container {
+            background: var(--card-bg);
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            overflow-x: auto;
+            margin-top: 2rem;
+        }
+        table { width: 100%; border-collapse: collapse; min-width: 800px; }
+        th, td { padding: 1rem; text-align: center; border-bottom: 1px solid var(--border); }
+        th { background-color: rgba(0,0,0,0.3); color: var(--accent); }
+        tr:last-child td { border-bottom: none; }
+        
+        .badge {
+            background: rgba(255,255,255,0.1);
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+        }
+        .badge-success { background: rgba(16, 185, 129, 0.2); color: var(--accent); }
+        
+        .control-panel {
+            text-align: center;
+            margin-bottom: 1.5rem;
+            background: var(--card-bg);
+            padding: 1rem;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+        }
+        select {
+            background: var(--bg-color);
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            font-size: 1rem;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Control de Pagos y Deudas</h1>
+        <p>Proyección dinámica con liberación de efectivo al liquidar saldos</p>
+    </header>
+
+    <div class="control-panel">
+        <label style="font-weight: bold; margin-right: 1rem;">Selecciona el Mes a visualizar:</label>
+        <select id="selectorMes" onchange="renderizarVistaQuincenal()">
+            <!-- Se llena con JS -->
+        </select>
+    </div>
+
+    <!-- VISTA QUINCENAL DETALLADA -->
+    <div class="dashboard">
+        <div class="quincena-card q1">
+            <h2 id="tituloQ1">Primera Quincena</h2>
+            <div class="row"><span>Ingreso</span><span id="ingresoQ1" class="positivo">S/ 0</span></div>
+            <br>
+            <div id="listaQ1"></div>
+            <div class="saldo-box">
+                <span>Saldo Libre Q1:</span>
+                <span id="saldoQ1">S/ 0</span>
+            </div>
+        </div>
+
+        <div class="quincena-card q2">
+            <h2 id="tituloQ2">Segunda Quincena</h2>
+            <div class="row"><span>Ingreso</span><span id="ingresoQ2" class="positivo">S/ 0</span></div>
+            <br>
+            <div id="listaQ2"></div>
+            <div class="saldo-box">
+                <span>Saldo Libre Q2:</span>
+                <span id="saldoQ2">S/ 0</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- PROYECCIÓN A 12 MESES -->
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>Mes</th>
+                    <th>Ingreso Total</th>
+                    <th>Deuda Restante</th>
+                    <th>Total Gastos/Pagos</th>
+                    <th>Sobró en Q1</th>
+                    <th>Sobró en Q2</th>
+                    <th>Efectivo Libre (Mes)</th>
+                    <th>Ahorro Acumulado</th>
+                </tr>
+            </thead>
+            <tbody id="tabla-proyeccion">
+                <!-- Se llena con JS -->
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script type="module">
+    // 1. Importar SDK Modular de Firebase
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getFirestore, doc, onSnapshot, setDoc, getDoc, updateDoc } 
+    from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    // 2. PEGA AQUÍ TUS CREDENCIALES
+    const firebaseConfig = {
+            apiKey: "AIzaSyCGO3sgK2vP9Oransj4nAunI-0-QqU8vH0",
+    authDomain: "control-deudas-c3da0.firebaseapp.com",
+    projectId: "control-deudas-c3da0",
+    storageBucket: "control-deudas-c3da0.firebasestorage.app",
+    messagingSenderId: "49858115513",
+    appId: "1:49858115513:web:1b998d85d2ced9f5a7a868"
+    };
+
+    // Inicializar Firebase
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    // Estado local que ahora se sincronizará con la nube
+    window.deudasNube = { moto: 0, telefono: 0, fernando: 0 };
+    
+    // Cuotas y Gastos fijos (se mantienen igual)
+    const cuotas = { moto: 500, telefono: 300, fernando: 350 };
+    window.fijosQ1 = { comida: 100, ahorro: 200, planCelular: 27 };
+    window.fijosQ2 = { casa: 350, ahorro: 200, ropa: 100 };
+    window.ahorrosExtra = { q1: {}, q2: {} };
+    window.proyeccionMensual = [];
+
+    window.actualizarAhorro = function(quincena, mes, nuevoValor) {
+        let valor = parseFloat(nuevoValor) || 0;
+        if (quincena === 1) window.ahorrosExtra.q1[mes] = valor;
+        else window.ahorrosExtra.q2[mes] = valor;
+        
+        window.generarProyeccion();
+        window.renderizarVistaQuincenal();
+    };
+
+    // 3. Función para inicializar datos en Firestore si está vacío
+    async function inicializarBaseDeDatos() {
+        const saldosIniciales = { moto: 6000, telefono: 1900, fernando: 2700 };
+        
+        for (const [id, saldo] of Object.entries(saldosIniciales)) {
+            const docRef = doc(db, "deudas", id);
+            const docSnap = await getDoc(docRef);
+            
+            // Si el documento no existe, lo crea con el saldo base
+            if (!docSnap.exists()) {
+                await setDoc(docRef, { saldo_restante: saldo });
+                console.log(`Documento creado para: ${id}`);
+            }
+        }
+    }
+
+    // 4. Escuchar cambios en tiempo real (Realtime Listeners)
+    function escucharSaldos() {
+        const deudasIds = ['moto', 'telefono', 'fernando'];
+        
+        deudasIds.forEach(id => {
+            onSnapshot(doc(db, "deudas", id), (docSnap) => {
+                if (docSnap.exists()) {
+                    // Actualizar estado local con la info de la nube
+                    window.deudasNube[id] = docSnap.data().saldo_restante;
+                    
+                    // Al actualizarse un saldo, recalculamos toda la proyección
+                    generarProyeccion();
+                    if(document.getElementById("selectorMes").options.length > 0) {
+                        window.renderizarVistaQuincenal();
+                    }
+                }
+            });
+        });
+    }
+
+    // 5. Exponer función global para registrar un pago desde el HTML
+    window.registrarPagoEnNube = async function(idDeuda, montoPagado, checkboxElem) {
+        if (!confirm(`¿Confirmas el pago de S/ ${montoPagado} a ${idDeuda}?`)) {
+            if (checkboxElem) checkboxElem.checked = false;
+            return;
+        }
+
+        const docRef = doc(db, "deudas", idDeuda);
+        const saldoActual = window.deudasNube[idDeuda];
+        const nuevoSaldo = Math.max(0, saldoActual - montoPagado);
+
+        try {
+            await updateDoc(docRef, { saldo_restante: nuevoSaldo });
+            
+            // Lógica de Notificaciones Reactivas
+            if (nuevoSaldo === 0) {
+                enviarNotificacion(`¡Felicidades! 🎉`, `Has liquidado totalmente tu deuda de ${idDeuda.toUpperCase()}.`);
+            } else if (nuevoSaldo <= 500 && saldoActual > 500) {
+                enviarNotificacion(`¡Ya casi! 💪`, `Te falta muy poco para terminar tu deuda de ${idDeuda.toUpperCase()}. Saldo actual: S/ ${nuevoSaldo}`);
+            }
+
+            alert(`Pago registrado. Nuevo saldo de ${idDeuda}: S/ ${nuevoSaldo}`);
+        } catch (error) {
+            console.error("Error al actualizar la deuda:", error);
+            alert("Hubo un error al registrar el pago.");
+            if (checkboxElem) checkboxElem.checked = false;
+        }
+    };
+
+    // --- REFACTOR DE LA LÓGICA ANTERIOR ---
+    window.generarProyeccion = function() {
+        // Ahora usamos los saldos reales traídos de Firebase
+        let saldoMoto = window.deudasNube.moto;
+        let saldoTel = window.deudasNube.telefono;
+        let saldoFercho = window.deudasNube.fernando;
+
+        let ahorroAcumulado = 0;
+
+        window.proyeccionMensual = [];
+        const tbody = document.getElementById('tabla-proyeccion');
+        if(!tbody) return;
+        tbody.innerHTML = '';
+        
+        // Limpiar selector
+        const selector = document.getElementById("selectorMes");
+        const mesActualSeleccionado = selector.value || 0;
+        selector.innerHTML = '';
+
+        let m = 1;
+        const mesesNombres = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+        const mesInicioIndex = 6; // Julio es el índice 6
+        const añoInicio = 2026;
+
+        while (true) {
+            let indiceMesTotal = mesInicioIndex + (m - 1);
+            let nombreMesActual = mesesNombres[indiceMesTotal % 12];
+            let añoActual = añoInicio + Math.floor(indiceMesTotal / 12);
+            let etiquetaMes = `${nombreMesActual} ${añoActual}`;
+
+            let ahorroMesQ1 = window.ahorrosExtra.q1[m] !== undefined ? window.ahorrosExtra.q1[m] : window.fijosQ1.ahorro;
+            let ahorroMesQ2 = window.ahorrosExtra.q2[m] !== undefined ? window.ahorrosExtra.q2[m] : window.fijosQ2.ahorro;
+
+            let sueldoMes = Math.min(2600 + (m - 1) * 100, 3000);
+            let ingresoQ = sueldoMes / 2;
+
+            let pagoMoto = Math.min(cuotas.moto, saldoMoto);
+            let pagoTel = Math.min(cuotas.telefono, saldoTel);
+            let pagoFercho = Math.min(cuotas.fernando, saldoFercho);
+
+            saldoMoto -= pagoMoto;
+            saldoTel -= pagoTel;
+            saldoFercho -= pagoFercho;
+            
+            let deudaRestanteTotal = saldoMoto + saldoTel + saldoFercho;
+
+            let mantMoto = (m % 2 === 0) ? 140 : 0;
+            let totalGastosQ1 = window.fijosQ1.comida + ahorroMesQ1 + window.fijosQ1.planCelular + pagoMoto + pagoTel + mantMoto;
+            let sobraQ1 = ingresoQ - totalGastosQ1;
+
+            let totalGastosQ2 = window.fijosQ2.casa + ahorroMesQ2 + window.fijosQ2.ropa + pagoFercho;
+            let sobraQ2 = ingresoQ - totalGastosQ2;
+
+            let efectivoLibreMes = sobraQ1 + sobraQ2;
+
+            // Sumamos solo el ahorro de ambas quincenas (el efectivo libre queda para gastos extra)
+            ahorroAcumulado += ahorroMesQ1 + ahorroMesQ2;
+
+            window.proyeccionMensual.push({
+                mes: m, etiquetaMes: etiquetaMes, sueldoMes, ingresoQ, 
+                pagoMoto, pagoTel, pagoFercho, 
+                mantMoto, deudaRestanteTotal,
+                totalGastosQ1, sobraQ1, totalGastosQ2, sobraQ2, efectivoLibreMes, ahorroAcumulado,
+                ahorroMesQ1, ahorroMesQ2
+            });
+
+            // Pintar tabla
+            tbody.innerHTML += `
+                <tr>
+                    <td><strong>${etiquetaMes}</strong><br><span style="font-size:0.8em; color:var(--text-muted);">Mes ${m}</span></td>
+                    <td style="color: #38bdf8; font-weight:bold;">S/ ${sueldoMes}</td>
+                    <td class="${deudaRestanteTotal > 0 ? 'negativo' : 'positivo'}">S/ ${deudaRestanteTotal}</td>
+                    <td>S/ ${totalGastosQ1 + totalGastosQ2}</td>
+                    <td class="${sobraQ1 >= 0 ? 'positivo' : 'negativo'}">S/ ${sobraQ1}</td>
+                    <td class="${sobraQ2 >= 0 ? 'positivo' : 'negativo'}">S/ ${sobraQ2}</td>
+                    <td class="${efectivoLibreMes >= 0 ? 'positivo' : 'negativo'}">S/ ${efectivoLibreMes}</td>
+                    <td style="color: #10b981; font-weight:bold; font-size: 1.1em;">S/ ${ahorroAcumulado}</td>
+                </tr>
+            `;
+
+            // Llenar select
+            let option = document.createElement("option");
+            option.value = m - 1;
+            option.text = `${etiquetaMes} - Mes ${m} (Sueldo: S/${sueldoMes})`;
+            if ((m - 1) == mesActualSeleccionado) option.selected = true;
+            selector.appendChild(option);
+            
+            if (deudaRestanteTotal <= 0) break;
+            m++;
+            if (m > 120) break; // Límite de seguridad
+        }
+    };
+
+    window.renderizarVistaQuincenal = function() {
+        const selector = document.getElementById("selectorMes");
+        if(window.proyeccionMensual.length === 0 || !selector) return;
+        
+        const index = selector.value;
+        const data = window.proyeccionMensual[index];
+
+        document.getElementById("tituloQ1").innerText = `15 de ${data.etiquetaMes}`;
+        document.getElementById("tituloQ2").innerText = `Fin de ${data.etiquetaMes}`;
+        document.getElementById("ingresoQ1").innerText = `S/ ${data.ingresoQ}`;
+        document.getElementById("ingresoQ2").innerText = `S/ ${data.ingresoQ}`;
+
+        // LISTA Q1 (Añadimos botón de pago si hay cuota)
+        let htmlQ1 = `
+            <div class="row">
+                <span>Moto ${data.pagoMoto === 0 ? '<span class="badge badge-success">✓ Pagado!</span>' : `<label class="badge" style="cursor:pointer; background:rgba(255,255,255,0.1);"><input type="checkbox" onchange="registrarPagoEnNube('moto', ${data.pagoMoto}, this)"> Pagar S/${data.pagoMoto}</label>`}</span>
+                <span>S/ ${data.pagoMoto}</span>
+            </div>
+            <div class="row">
+                <span>Teléfono ${data.pagoTel === 0 ? '<span class="badge badge-success">✓ Pagado!</span>' : `<label class="badge" style="cursor:pointer; background:rgba(255,255,255,0.1);"><input type="checkbox" onchange="registrarPagoEnNube('telefono', ${data.pagoTel}, this)"> Pagar S/${data.pagoTel}</label>`}</span>
+                <span>S/ ${data.pagoTel}</span>
+            </div>
+            <div class="row"><span>Comida</span><span>S/ ${window.fijosQ1.comida}</span></div>
+            <div class="row"><span>Ahorro</span><span><input type="number" value="${data.ahorroMesQ1}" onchange="actualizarAhorro(1, ${data.mes}, this.value)" style="width: 70px; background: rgba(0,0,0,0.3); border: 1px solid var(--border); color: white; border-radius: 4px; padding: 2px 5px; text-align: right;"></span></div>
+            <div class="row"><span>Plan Celular</span><span>S/ ${window.fijosQ1.planCelular}</span></div>
+        `;
+        if (data.mantMoto > 0) {
+            htmlQ1 += `<div class="row"><span>Mantenimiento Moto <span class="badge">Mes Par</span></span><span>S/ ${data.mantMoto}</span></div>`;
+        }
+        document.getElementById("listaQ1").innerHTML = htmlQ1;
+        document.getElementById("saldoQ1").innerText = `S/ ${data.sobraQ1}`;
+        document.getElementById("saldoQ1").className = data.sobraQ1 >= 0 ? 'positivo' : 'negativo';
+
+        // LISTA Q2 (Añadimos botón de pago si hay cuota)
+        let htmlQ2 = `
+            <div class="row"><span>Casa</span><span>S/ ${window.fijosQ2.casa}</span></div>
+            <div class="row">
+                <span>Fernando ${data.pagoFercho === 0 ? '<span class="badge badge-success">✓ Pagado!</span>' : `<label class="badge" style="cursor:pointer; background:rgba(255,255,255,0.1);"><input type="checkbox" onchange="registrarPagoEnNube('fernando', ${data.pagoFercho}, this)"> Pagar S/${data.pagoFercho}</label>`}</span>
+                <span>S/ ${data.pagoFercho}</span>
+            </div>
+            <div class="row"><span>Ahorro</span><span><input type="number" value="${data.ahorroMesQ2}" onchange="actualizarAhorro(2, ${data.mes}, this.value)" style="width: 70px; background: rgba(0,0,0,0.3); border: 1px solid var(--border); color: white; border-radius: 4px; padding: 2px 5px; text-align: right;"></span></div>
+            <div class="row"><span>Ropa</span><span>S/ ${window.fijosQ2.ropa}</span></div>
+        `;
+        document.getElementById("listaQ2").innerHTML = htmlQ2;
+        document.getElementById("saldoQ2").innerText = `S/ ${data.sobraQ2}`;
+        document.getElementById("saldoQ2").className = data.sobraQ2 >= 0 ? 'positivo' : 'negativo';
+    };
+
+    // 7. Funciones de Notificación
+    function inicializarNotificaciones() {
+        if (!("Notification" in window)) {
+            console.log("Este navegador no soporta notificaciones de escritorio.");
+            return;
+        }
+        if (Notification.permission !== "granted" && Notification.permission !== "denied") {
+            Notification.requestPermission();
+        }
+    }
+
+    window.enviarNotificacion = function(titulo, cuerpo) {
+        if (Notification.permission === "granted") {
+            new Notification(titulo, { body: cuerpo, icon: 'https://cdn-icons-png.flaticon.com/512/5717/5717540.png' });
+        }
+    };
+
+    function chequearRecordatoriosDePago() {
+        const hoy = new Date();
+        const dia = hoy.getDate();
+        const ultimoDiaMes = new Date(hoy.getFullYear(), hoy.getMonth() + 1, 0).getDate();
+        
+        let debePagarHoy = false;
+        let mensaje = "";
+
+        // Si es 15 o si es el último día del mes
+        if (dia === 15) {
+            debePagarHoy = true;
+            mensaje = "¡HOY ES 15! 🚨 No olvides realizar los pagos de esta primera quincena.";
+        } else if (dia === ultimoDiaMes) {
+            debePagarHoy = true;
+            mensaje = "¡HOY ES FIN DE MES! 🚨 Realiza los pagos de la segunda quincena.";
+        } else if (dia === 14 || dia === ultimoDiaMes - 1) {
+            debePagarHoy = true;
+            mensaje = "¡Alerta preventiva! ⚠️ Mañana te toca pagar. Ten el dinero listo.";
+        }
+
+        // Solo notificar si existe alguna deuda pendiente en la base de datos
+        const hayDeuda = window.deudasNube && (window.deudasNube.moto > 0 || window.deudasNube.telefono > 0 || window.deudasNube.fernando > 0);
+
+        if (debePagarHoy && hayDeuda) {
+            enviarNotificacion('RECORDATORIO DE PAGO 💸', mensaje);
+        }
+    }
+
+    // 6. Arranque de la App
+    async function iniciarApp() {
+        inicializarNotificaciones();
+        await inicializarBaseDeDatos(); // Crea los docs en la BD si no existen
+        escucharSaldos();               // Conecta el frontend con Firebase
+        
+        // Primer chequeo a los 3 segundos de abrir la app
+        setTimeout(chequearRecordatoriosDePago, 3000); 
+        
+        // Chequeo repetitivo CADA HORA mientras la pestaña esté abierta para que no lo olvides
+        setInterval(chequearRecordatoriosDePago, 3600000);
+    }
+
+    iniciarApp();
+</script>
+
+</body>
+</html>
